@@ -1,9 +1,129 @@
 # 📌 To-Do List
 ## ✔️ 메인 페이지
-- 로그인 시 Promise 비동기 방식으로 Firebase Authentication의 저장된 사용자 인증정보와 사용자가 입력한 값과 비교해서 값이 일치할 때 로그인 허용
-- 기억하기 체크 박스를 체크하고 로그인 시 로컬저장소에 저장하여 로그아웃 하기전까지 사용자가 브라우저를 닫았다가 다시 열어도 로그인 상태가 유지
+- 로그인과 비로그인시의 화면이 다르게 구현 비로그인으로 브라우저 접속 시 강제로 로그인 페이지로 이동
+- 회원 탈퇴시 Firebase안의 사용자 정보와 파일을 삭제 후 회원탈퇴
+- IntersectionObserver API를 이용한 인피니티 스크롤 이벤트 구현
 
 ### 💻 code
+<details>
+<summary>CompHeader</summary>
+</details>
+<details>
+<summary>CompHeader</summary>
+
+<blockquote>
+<details>
+<summary>CompHeader.jsx</summary>
+
+```js
+import React, { useContext } from 'react';
+import CompLoggedBefore from './CompLoggedBefore';
+import CompLoggedAfter from './CompLoggedAfter';
+import { Appcontext } from '../../App';
+
+const CompHeader = () => {
+  const {_isLogged} = useContext(Appcontext)
+  return (
+    <header>
+      <img className="pin" src={require(`../../assets/img/common/pin.png`)} alt="" />
+      {(_isLogged===false)&&<CompLoggedBefore/>}
+      {(_isLogged===true)&&<CompLoggedAfter/>}
+    </header>
+  );
+};
+
+export default CompHeader;
+```
+</details>
+<details>
+<summary>CompLoggedAfter.jsx</summary>
+
+```js
+import React from 'react';
+import { auth, fnDeleteUser, fnSignOut } from '../../fb/auth';
+import { useContext } from 'react';
+import { Appcontext } from '../../App';
+import { fnDeleteDirectory } from '../../fb/storage';
+import { fnDeleteCollection } from '../../fb/db';
+
+const CompLoggedAfter = () => {
+  const {navi,_setShowLoader,_setFadeOut} = useContext(Appcontext)
+  const fnSignOutHandler = async function(){
+    const result = window.confirm('로그아웃하시겠습니까?')
+    if(!result) return
+    _setShowLoader(true)
+    await fnSignOut(_setFadeOut)
+    _setFadeOut(true)
+    
+  }
+  const fnDeresgisterHandler = async function(){
+    if(auth.currentUser.email === 'fegejad638@rockdian.com'){
+      alert('테스트 아이디는 탈퇴 권한이 주어지지 않습니다.')
+      return false
+    }
+    const result = window.confirm('회원님과 관련된 모든 정보가 삭제됩니다.\n회원 탈퇴를 하시겠습니까?')
+    if(!result) return
+    _setShowLoader(true)
+    await fnDeleteCollection(auth.currentUser.uid)
+    await fnDeleteDirectory(auth.currentUser.uid)
+    await fnDeleteUser(_setFadeOut)
+    alert('회원탈퇴가 완료되었습니다.')
+    _setFadeOut(true)
+    navi('/signin')
+  }
+  return (
+    <div className='logged-after'>
+      <p className='user'>
+        <img src={auth.currentUser.photoURL} alt="" />
+        <span>
+          <em>{auth.currentUser.displayName}님 환영합니다.</em>
+          <em>{auth.currentUser.email}</em>
+        </span>
+      </p>
+      <p className='btns'>
+        <button onClick={fnSignOutHandler}>
+          <img src={require('../../assets/img/header/btn-sign-out.png')} alt="" />
+        </button>
+        <button onClick={fnDeresgisterHandler}>
+          <img src={require('../../assets/img/header/btn-deresgister.png')} alt="" />
+        </button>
+      </p>
+    </div>
+  );
+};
+
+export default CompLoggedAfter;
+```
+</details>
+<details>
+<summary>CompLoggedBefore.jsx</summary>
+
+```js
+import React from 'react';
+import { Link } from 'react-router-dom';
+
+const CompLoggedBefore = () => {
+  return (
+    <div className='logged-before'>
+      <Link to={'/signin'}>
+        <img src={require('../../assets/img/header/btn-sign-in.png')} alt="" />
+      </Link>
+      <Link to={'/signup'}>
+        <img src={require('../../assets/img/header/btn-register.png')} alt="" />
+      </Link>
+    </div>
+  );
+};
+
+export default CompLoggedBefore;
+```
+</details>
+<blockquote>
+</details>
+<details>
+<summary>CompHome</summary>
+
+<blockquote>
 <details>
 <summary>CompHome.jsx</summary>
 
@@ -206,7 +326,8 @@ const CompItem = ({data,docid}) => {
 export default CompItem;
 ```
 </details>
-
+<blockquote>
+</details>
 <details>
 <summary>auth.js</summary>
 
