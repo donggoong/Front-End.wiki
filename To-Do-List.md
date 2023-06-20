@@ -1,4 +1,31 @@
 # 📌 To-Do List
+## ✔️ 메인 페이지
+- 로그인 시 Promise 비동기 방식으로 Firebase Authentication의 저장된 사용자 인증정보와 사용자가 입력한 값과 비교해서 값이 일치할 때 로그인 허용
+- 기억하기 체크 박스를 체크하고 로그인 시 로컬저장소에 저장하여 로그아웃 하기전까지 사용자가 브라우저를 닫았다가 다시 열어도 로그인 상태가 유지
+
+### 💻 code
+<details>
+<summary>CompSignIn.jsx</summary>
+
+```js
+
+```
+</details>
+<details>
+<summary>auth.js</summary>
+
+```js
+
+```
+</details>
+
+### 📷 View
+<details>
+<summary>Image</summary>
+
+![todo-app-926dd firebaseapp com_signin](https://github.com/donggoong/Front-End/assets/96469635/751ca52d-d73f-47b2-9284-89438d63f3a8)
+</details>
+
 ## ✔️ 로그인
 - 로그인 시 Promise 비동기 방식으로 Firebase Authentication의 저장된 사용자 인증정보와 사용자가 입력한 값과 비교해서 값이 일치할 때 로그인 허용
 - 기억하기 체크 박스를 체크하고 로그인 시 로컬저장소에 저장하여 로그아웃 하기전까지 사용자가 브라우저를 닫았다가 다시 열어도 로그인 상태가 유지
