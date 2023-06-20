@@ -5,12 +5,208 @@
 
 ### 💻 code
 <details>
-<summary>CompSignIn.jsx</summary>
+<summary>CompHome.jsx</summary>
 
 ```js
+import React, { useContext } from 'react';
+import CompHomeOutput from './CompHomeOutput';
+import { Appcontext } from '../../App';
+import CompListLoader from '../comploader/CompListLoader';
 
+const CompHome = () => {
+  const {_isPending} = useContext(Appcontext)
+  return (
+    <section className='section-home'>
+      {
+        (_isPending)?
+        <CompListLoader/>
+        :
+        <CompHomeOutput/>
+      }
+    </section>
+  );
+};
+
+export default CompHome;
 ```
 </details>
+<details>
+<summary>CompHomeOutput.jsx</summary>
+
+```js
+import React, { useContext, useEffect, useRef, useState, useTransition } from 'react';
+import { Link } from 'react-router-dom';
+import { Appcontext } from '../../App';
+import CompItem from './CompItem';
+import { fnGetDocs } from '../../fb/db';
+import { auth } from '../../fb/auth';
+
+const CompHomeOutput = () => {
+  const {_docsCnt,_nextDoc,_setNextDoc,_docsArr,_setDocsArr,_docsOutputArr,_setDocsOutputArr,_setDocsLoadedCnt,_scrollPostion,_setScrollPostion} = useContext(Appcontext)
+  const refScrollTrigger = useRef()
+  const refScrollWrap = useRef()
+  const refInput = useRef(false)
+  let refIsSearch = useRef()
+  const [_isActive,_setIsActive] = useState(false)
+  const [_searchText,_setSearchText] = useState('')
+  const [isWating,startTransition] = useTransition()
+
+  const fnScrollHandler = function(e){
+    //$(window).offset().top->window.scrollY
+    _setScrollPostion(e.target.scrollTop)
+  }
+
+  const fnSearchInputHandler = function(e){
+    _setSearchText(e.target.value);
+    startTransition(()=>{
+      _setDocsOutputArr(_docsArr.filter(v=>v.data().title.includes(e.target.value)))
+    })
+    /* v.data().title.includes(e.target.value) */
+  }
+
+  const fnSearchClickHandler = function(e){
+    refInput.current.focus()
+    _setSearchText('');
+    _setIsActive(c=>!c)
+    _setDocsOutputArr([..._docsArr])
+    refIsSearch.current = !refIsSearch.current
+  }
+
+  const fnSubmitHandler = function(e){
+    e.preventDefault();
+    _setIsActive(false);
+    _setSearchText('')
+    _setDocsOutputArr([..._docsArr])
+    refIsSearch.current = false
+  }
+  
+  useEffect(()=>{
+    refScrollWrap.current.scrollTo({top:_scrollPostion,behavior:'smooth'})
+    let docsArrRef = [..._docsArr]
+    let nextDocRef = _nextDoc
+    const observer = new IntersectionObserver(async ([entries])=>{ //한개 일때는 배열로 받아야함
+      if((entries.intersectionRatio>0) && (_docsCnt > docsArrRef.length) && !refIsSearch.current){
+        /* document.querySelector('.list-container').insertAdjacentHTML('beforeend',`<li>추가된 li</li>`) */
+        const {docsArr,nextDoc} = await fnGetDocs(auth.currentUser.uid,2,nextDocRef)
+        docsArrRef = [...docsArrRef,...docsArr]
+        _setDocsArr(docsArrRef)
+        _setDocsOutputArr(docsArrRef)
+        _setNextDoc(nextDoc) 
+        _setDocsLoadedCnt(c=>c+2)
+        nextDocRef = nextDoc
+      }else{
+
+      }
+    })
+    observer.observe(refScrollTrigger.current)
+
+    return(()=>{
+      observer.disconnect()
+    })
+  },[])
+
+  return (
+    <>
+      <h2><img src={require('../../assets/img/list/title-list.png')} alt="" /></h2>
+        <div ref={refScrollWrap} onScroll={fnScrollHandler} className="scroll-wrap">
+        {
+          (isWating)?
+          <img className='searching' src={require('../../assets/img/icons/icons-sandclock.gif')} alt="" />
+          :
+            (_docsArr.length)?
+            <ul className='list-container'>
+              {_docsOutputArr.map(v=><CompItem key={v.data().timestamp} docid={v.id} data={v.data()}/>)}
+            </ul>
+            :
+            <img className='no-list' src={require('../../assets/img/list/alert-no-list.png')} alt="" />
+        }
+        <div ref={refScrollTrigger} className="scroll-trigger"></div>
+      </div>
+      <form onSubmit={fnSubmitHandler} className={`search-form ${_isActive?'active':''}`}>
+        <input ref={refInput} onChange={fnSearchInputHandler} value={_searchText} type="text" placeholder='검색어를 입력하세요'/>
+      </form>
+      <p className='btn-wrap'>
+          <Link to={'/add'}><img src={require('../../assets/img/list/btn-add-list.png')} alt="" /></Link>
+          <button onClick={fnSearchClickHandler}><img src={require('../../assets/img/list/search.png')} alt="" /></button>
+      </p>
+      
+    </>
+  );
+};
+
+export default CompHomeOutput;
+```
+</details>
+<details>
+<summary>CompItem.jsx</summary>
+
+```js
+import React, { useContext } from 'react';
+import { Link } from 'react-router-dom';
+import { Appcontext } from '../../App';
+import { fnDeleteObject } from '../../fb/storage';
+import { fnDeleteDoc, fnUpdateDoc } from '../../fb/db';
+
+const CompItem = ({data,docid}) => {
+  let {date,time,title,outputUrl,storageUrl,uid,completed} = data
+  const {auth,navi,_setShowLoader,_setFadeOut,_docsLoadedCnt,fnGetDataHandler} = useContext(Appcontext)
+
+  const fnCompletedHandler = async function(){
+    let question
+    if(completed){
+      question= '일정을 복원 하시겠습니까?'
+      completed = false
+    }else{
+      question= '일정을 완료처리 하시겠습니까?'
+      completed = true
+    }
+    if(!window.confirm(question)) return false
+    await fnUpdateDoc(uid,docid,{completed})
+    fnGetDataHandler(auth.currentUser,_docsLoadedCnt)
+  }
+
+  const fnDeleteDocHandler = async function(){
+    if(auth.currentUser.email === 'fegejad638@rockdian.com'){
+      alert('테스트 아이디는 삭제 권한이 주어지지 않습니다.')
+      return false
+    }
+    const result = window.confirm('일정을 삭제하시겠습니까?')
+    if(!result) return
+    _setShowLoader(true)
+    storageUrl && await fnDeleteObject(storageUrl)
+    await fnDeleteDoc(uid,docid)
+    alert('일정을 삭제했습니다.\n일정목록으로 이동합니다.')
+    navi('/')
+    _setFadeOut(true)
+  }
+
+  return (
+    <li className={completed?'completed':''}>
+      <Link to={`/detail/${docid}`}>
+        <img src={outputUrl} alt="" className="thumbnail" />
+        <div className="metabox">
+          <p>
+            <time className='date'><img src={require('../../assets/img/icons/icon-calendar.png')} alt="" />{date}</time>
+            <time className='time'><img src={require('../../assets/img/icons/icon-clock.png')} alt="" />{time}</time>
+          </p>
+          <p>
+            <em className='title'><img src={require('../../assets/img/icons/icon-pencil.png')} alt="" />{title}</em>
+          </p>
+        </div>
+        <img src={require('../../assets/img/list/more.png')} alt="" className='more'/>
+      </Link>
+      <div className="btns">
+        <button onClick={fnCompletedHandler}><img src={require('../../assets/img/list/check.png')} alt="" /></button>
+        <button onClick={fnDeleteDocHandler}><img src={require('../../assets/img/list/delte.png')} alt="" /></button>
+      </div>
+    </li>
+  );
+};
+
+export default CompItem;
+```
+</details>
+
 <details>
 <summary>auth.js</summary>
 
@@ -23,7 +219,7 @@
 <details>
 <summary>Image</summary>
 
-![todo-app-926dd firebaseapp com_signin](https://github.com/donggoong/Front-End/assets/96469635/751ca52d-d73f-47b2-9284-89438d63f3a8)
+![todo_list_home](https://github.com/donggoong/Front-End/assets/96469635/93d108f4-1c67-47ae-a055-7b6eeb1323dd)
 </details>
 
 ## ✔️ 로그인
