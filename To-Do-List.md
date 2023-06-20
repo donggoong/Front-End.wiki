@@ -995,3 +995,21 @@ export const fnGetDoc = function(collectionName,docid){
 ![todo_list_detail](https://github.com/donggoong/Front-End/assets/96469635/bffe1ed2-d2a1-4ff0-b4b3-2fac7df3434e)
 </details>
 
+## ✔️ Firebase Hosting & Deploy
+- Firebase의 호스팅 기능 이용
+
+### 💻 npm
+
+```
+1.콘솔의 build메뉴에서 hosting 추가
+2.npm run build
+3.npm i -g firebase-tools
+4.firebase deploy
+```
+
+### 📷 View
+<details>
+<summary>Image</summary>
+
+![todo_list_hosting](https://github.com/donggoong/Front-End/assets/96469635/c8e1cc76-c955-4262-b2d9-fd98043fb2dc)
+</details>
