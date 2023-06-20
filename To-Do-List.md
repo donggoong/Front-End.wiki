@@ -736,3 +736,262 @@ export const fnUploadFile = function(uid,file){
 ![todo_list_signup](https://github.com/donggoong/Front-End/assets/96469635/8f66b6a9-9a9c-49d2-a3ef-ace73bc8173e)
 </details>
 
+## ✔️ 일정등록
+- 날짜,시간,일정명은 필수입력하게 유효성 검사
+- 일정 등록시 Firebase database에 로그인한 사용자의 uid로 컬렉션를 생성해 문서를 추가
+
+### 💻 code
+<details>
+<summary>CompAdd.jsx</summary>
+
+```js
+import React, { useContext, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { auth } from '../../fb/auth';
+import { fnUploadFile } from '../../fb/storage';
+import { fnAddDoc } from '../../fb/db';
+import { Appcontext } from '../../App';
+
+const CompAdd = () => {
+  const {navi,_setShowLoader,_setFadeOut} = useContext(Appcontext)
+  const [_date,_setDate] = useState('')
+  const [_time,_setTime] = useState('')
+  const [_title,_setTitle] = useState('')
+  const [_desc,_setDesc] = useState('')
+  const [_file,_setFile] = useState('')
+  const [_label,_setLabel] = useState('일정과 관련된 이미지를 업로드 해주세요')
+  const [_validity,_setValidity] = useState(false)
+
+  const fnAddDocHandler = async function(){
+    if(auth.currentUser.email === 'fegejad638@rockdian.com'){
+      alert('테스트 아이디는 쓰기 권한이 주어지지 않습니다.')
+      return false
+    }
+    if(!_validity){alert('날짜,시간,일정명은 필수입력 사항입니다.'); return false}
+    _setShowLoader(true)
+    const {outputUrl,orgUrl,storageUrl} = (_file)?await fnUploadFile(auth.currentUser.uid,_file):{outputUrl:'https://firebasestorage.googleapis.com/v0/b/todo-app-926dd.appspot.com/o/common%2Fno-image.jpg?alt=media&token=c5ae8e0a-c6b1-4635-b620-48e13c00a1c0',orgUrl:'',storageUrl:''} 
+    const data = {
+      timestamp : Date.now(),
+      uid : auth.currentUser.uid,
+      date : _date,
+      time : _time,
+      title : _title,
+      desc : _desc,
+      outputUrl,storageUrl,orgUrl 
+    }
+    await fnAddDoc(auth.currentUser.uid, data)
+    alert('일정이 등록되었습니다\n목록페이지로 이동합니다.')
+    _setFadeOut(true)
+    navi('/')
+  }
+
+  return (
+    <section className='section-add'>
+      <h2><img src={require('../../assets/img/add/title-add.png')} alt="" /></h2>
+      <form className='scroll-wrap' onSubmit={e=>e.preventDefault()} onChange={e=>_setValidity(e.currentTarget.checkValidity())}>
+        <p className='date-wrap'>
+          <input onChange={e=>_setDate(e.target.value)} value={_date} type="date" required/>
+        </p>
+        <p className='time-wrap'>
+          <input onChange={e=>_setTime(e.target.value)} value={_time} type="time" required/>
+        </p>
+        <p className='title-wrap'>
+          <input onChange={e=>_setTitle(e.target.value)} value={_title} type="text" placeholder='일정명을 입력해주세요.' required/>
+        </p>
+        <p className='desc-wrap'>
+          <textarea onChange={e=>_setDesc(e.target.value)} value={_desc} placeholder='일정내용을 입력해주세요.'></textarea>
+        </p>
+        <p className='photo-wrap'>
+          <input onChange={e=>{_setFile(e.target.files[0]);e.target.files[0] ? _setLabel(e.target.files[0].name):_setLabel('일정과 관련된 이미지를 업로드 해주세요');}} id='file' type="file" className='hidden'/>
+          <label htmlFor="file">{_label}</label>
+        </p>
+      </form>
+        <p className='btn-wrap'>
+          <button onClick={fnAddDocHandler}><img src={require('../../assets/img/add/btn-add-list.png')} alt="" /></button>
+          <Link to={'/'}><img src={require('../../assets/img/add/btn-backto-list.png')} alt="" /></Link>
+        </p>
+    </section>
+  );
+};
+
+export default CompAdd;
+```
+</details>
+
+### 📷 View
+<details>
+<summary>Image</summary>
+
+![todo_list_add](https://github.com/donggoong/Front-End/assets/96469635/45045c56-50ec-4325-bca1-38e5432caac3)
+</details>
+
+## ✔️ 일정 상세 내용 및 수정
+- 날짜,시간,일정명은 필수입력하게 유효성 검사
+- 일정 등록시 Firebase database에 로그인한 사용자의 uid로 컬렉션를 생성해 문서를 추가
+
+### 💻 code
+<details>
+<summary>CompDetail</summary>
+
+<blockquote>
+<details>
+<summary>CompDetail.jsx</summary>
+
+```js
+import React, { useContext, useEffect, useState } from 'react';
+import { Appcontext } from '../../App';
+import CompDetailOutput from './CompDetailOutput';
+import CompDetailLoader from '../comploader/CompDetailLoader';
+import { useParams } from 'react-router-dom';
+import { fnGetDoc } from '../../fb/db';
+import { auth } from '../../fb/auth';
+
+const CompDetail = () => {
+  const {_isLogged, _docsArr} = useContext(Appcontext)
+  const { docid }= useParams()
+  const [_docData,_setDocData] = useState()
+
+  const fnGetDocHandler = async function(){
+    _setDocData(await fnGetDoc(auth.currentUser.uid,docid))
+  }
+
+  useEffect(()=>{
+    let timeoutID
+    if(!_isLogged){
+      timeoutID = setTimeout(()=>{
+        alert('새로고침 또는 데이터 수신 중 오류가 발생했습니다\n정상적인 경로로 접속해주세요')
+      },200)
+    }else{
+      fnGetDocHandler()
+    }return (()=>{
+      clearTimeout(timeoutID)
+    })
+  },[])
+
+  return (
+    <section className='section-detail'>
+      {_docData && _docsArr?
+      <CompDetailOutput docid={docid} docData={_docData}/> 
+      :
+      <CompDetailLoader/>
+      }
+    </section>
+  );
+};
+
+export default CompDetail;
+```
+</details>
+<details>
+<summary>CompDetailOutput.jsx</summary>
+
+```js
+import React, { useContext, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { fnDeleteObject, fnUploadFile } from '../../fb/storage';
+import { fnUpdateDoc } from '../../fb/db';
+import { Appcontext } from '../../App';
+
+
+const CompDetailOutput = ({docid,docData}) => {
+  const {navi, _setShowLoader, _setFadeOut,auth,_docsLoadedCnt,fnGetDataHandler} = useContext(Appcontext)
+  const [_date, _setDate] = useState(docData.date)
+  const [_time, _setTime] = useState(docData.time)
+  const [_title, _setTitle] = useState(docData.title)
+  const [_desc, _setDesc] = useState(docData.desc)
+  const [_file, _setFile] = useState('')
+  const [_label, _setLabel] = useState('이미지를 업로드 해주세요')
+  const [_checked,_setChecked] = useState(false)
+  
+  const fnUpdateDocHandler = async function(){
+    if(auth.currentUser.email === 'fegejad638@rockdian.com'){
+      alert('테스트 아이디는 수정 권한이 주어지지 않습니다.')
+      return false
+    }
+    const result = window.confirm('일정을 수정하시겠습니까?')
+    if(!result) return
+    _setShowLoader(true)
+    if(_checked || (_file&&docData.orgUrl)){
+      await fnDeleteObject(docData.storageUrl)
+      docData.orgUrl='';docData.outputUrl='';docData.storageUrl='';
+    }
+    if(_file){
+      const {outputUrl,orgUrl,storageUrl} = await fnUploadFile(docData.uid,_file)
+      docData.orgUrl=orgUrl;docData.outputUrl=outputUrl;docData.storageUrl=storageUrl;
+    }
+    const data = {date:_date,time:_time,title:_title,desc:_desc,orgUrl:docData.orgUrl,outputUrl:docData.outputUrl,storageUrl:docData.storageUrl}
+    await fnUpdateDoc(docData.uid,docid,data)
+    fnGetDataHandler(auth.currentUser,_docsLoadedCnt)
+    alert('일정이 수정되었습니다.\n일정목록으로 이동합니다.')
+    navi('/')
+    _setFadeOut(true)
+  }
+
+  return (
+    <>
+      <h2><img className='thumbnail' src={require('../../assets/img/detail/title-detail.png')} alt="" /></h2>
+      <form className='scroll-wrap'>
+        {docData.outputUrl && <img className='thumbnail' src={docData.outputUrl} alt="" /> }
+        <p className='date-wrap'>
+          <input onChange={e=>_setDate(e.target.value)} value={_date} type="date" required/>
+        </p>
+        <p className='time-wrap'>
+          <input onChange={e=>_setTime(e.target.value)} value={_time} type="time" required/>
+        </p>
+        <p className='title-wrap'>
+          <input onChange={e=>_setTitle(e.target.value)} value={_title} type="text" placeholder='일정명을 입력해주세요.' required/>
+        </p>
+        <p className='desc-wrap'>
+          <textarea onChange={e=>_setDesc(e.target.value)} value={_desc} placeholder='일정내용을 입력해주세요.' required></textarea>
+        </p>
+        {
+        (docData.orgUrl) &&
+        <p className='check-wrap'>
+          <input onChange={e=>_setChecked(e.target.checked)} checked={_checked} type="checkbox" id="check" className='hidden'/>
+          <label htmlFor="check">
+            <img src={require('../../assets/img/detail/delete-check.png')} alt="" />
+            <img src={require('../../assets/img/detail/delete-checked.png')} alt="" />
+            {docData.orgUrl} 삭제하기
+          </label>
+        </p>}
+        <p className='photo-wrap'>
+          <input onChange={e=>{_setFile(e.target.files[0]);e.target.files[0]?_setLabel(e.target.files[0].name):_setLabel('이미지를 업로드 해주세요');}} id='file' type="file" className='hidden' accept='image/*'/>
+          <label htmlFor="file">{_label}</label>
+        </p>
+      </form>
+        <p className='btn-wrap'>
+          <button onClick={fnUpdateDocHandler}><img src={require('../../assets/img/detail/btn-edit-list.png')} alt="" /></button>
+          <Link to={'/'}><img src={require('../../assets/img/detail/btn-backto-list.png')} alt="" /></Link>
+        </p>
+    </>
+  );
+};
+
+export default CompDetailOutput;
+```
+</details>
+</blockquote>
+</details>
+<details>
+<summary>db.js</summary>
+
+```js
+/* -------------------단일 문서 가져오기------------------- */
+export const fnGetDoc = function(collectionName,docid){
+  return new Promise((resolve) => {
+    const docRef = doc(db, collectionName, docid);
+    getDoc(docRef).then((doc) => {
+        resolve(doc.data())
+    })
+  })
+}
+```
+</details>
+
+### 📷 View
+<details>
+<summary>Image</summary>
+
+![todo_list_detail](https://github.com/donggoong/Front-End/assets/96469635/bffe1ed2-d2a1-4ff0-b4b3-2fac7df3434e)
+</details>
+
