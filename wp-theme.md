@@ -4,6 +4,10 @@
    <details>
    <summary>carousel_3d.js</summary>
 
+   <blockquote>
+   <details>
+   <summary>code</summary>
+
    ```js
    function carousel3d(el, interval_delay, rotate_duration) {
        var el = $(el)
@@ -122,7 +126,7 @@
      })
    }//fn 
    ```
-   <blockquote>
+   </details>
    <details>
    <summary>Image</summary>
 
@@ -132,6 +136,10 @@
    </details>
    <details>
    <summary>flipBook.js</summary>
+
+   <blockquote>
+   <details>
+   <summary>code</summary>
 
    ```js
    function flipBook(el) {
@@ -186,7 +194,7 @@
      }//if end
    }
    ```
-   <blockquote>
+   </details>
    <details>
    <summary>Image</summary>
 
@@ -196,6 +204,10 @@
    </details>
    <details>
    <summary>type_effect.js</summary>
+
+   <blockquote>
+   <details>
+   <summary>code</summary>
 
    ```js
    function Type_effect(container, type_speed) {
@@ -485,7 +497,7 @@
      }, this.type_speed)
    }
    ```
-   <blockquote>
+   </details>
    <details>
    <summary>Image</summary>
 
