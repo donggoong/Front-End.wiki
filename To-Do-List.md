@@ -7,9 +7,6 @@
 ### 💻 code
 <details>
 <summary>CompHeader</summary>
-</details>
-<details>
-<summary>CompHeader</summary>
 
 <blockquote>
 <details>
@@ -118,7 +115,7 @@ const CompLoggedBefore = () => {
 export default CompLoggedBefore;
 ```
 </details>
-<blockquote>
+</blockquote>
 </details>
 <details>
 <summary>CompHome</summary>
@@ -326,14 +323,110 @@ const CompItem = ({data,docid}) => {
 export default CompItem;
 ```
 </details>
-<blockquote>
+</blockquote>
 </details>
+<details>
+<summary>firebase</summary>
+
+<blockquote>
 <details>
 <summary>auth.js</summary>
 
 ```js
-
+/* -------------------사용자 삭제------------------- */
+export const fnDeleteUser = function(setFadeOut){
+  return new Promise((resolve) => {
+    deleteUser(auth.currentUser).then(() => {
+      resolve()
+    }).catch((error) => {
+      alert('로그아웃 후 다시 로그인 하신 후 회원탈퇴를 실행해주세요');
+      setFadeOut(true)
+    });
+  })
+}
+/* -------------------로그아웃------------------- */
+export const fnSignOut = function(setFadeOut){
+  return new Promise((resolve) => {
+    signOut(auth).then(() => {
+      resolve()
+    }).catch((error) => {
+      alert(error.message)
+      setFadeOut(true)
+    });
+  })
+}
 ```
+</details>
+<details>
+<summary>storage.js</summary>
+
+```js
+/* -------------------폴더 삭제------------------- */
+export const fnDeleteDirectory = function(directoryName){
+  return new Promise((resolve) => {
+    const directoryRef = ref(storage, directoryName);
+    listAll(directoryRef)
+      .then((dir) => {
+        dir.items.forEach((v) => {
+          const fileRef = ref(storage, `${directoryRef.fullPath}/${v.name}`);
+          deleteObject(fileRef)
+        })
+        resolve()
+      }).catch((error) => {
+        alert(error.message)
+      })
+  })
+}
+/* -------------------단일 파일 삭제------------------- */
+export const fnDeleteObject = function(directoryName){
+  return new Promise((resolve) => {
+    const storageRef= ref(storage, directoryName);
+    deleteObject(storageRef).then(() => {
+      resolve()// 삭제완료
+    })
+  })
+}
+```
+</details>
+<details>
+<summary>db.js</summary>
+
+```js
+/* -------------------컬렉션 전체 삭제------------------- */
+export const fnDeleteCollection = function(collectionName){
+  return new Promise((resolve) => {
+    const batch = writeBatch(db);
+    getDocs(collection(db, collectionName)).then((querySnapshot)=>{
+      querySnapshot.forEach((v) => {
+        const docRef = doc(db, collectionName, v.id);
+        batch.delete(docRef);
+      })//forEach
+      batch.commit().then(()=>{
+        resolve()
+      })//batch then
+    })//getDoc then
+  })
+}
+/* -------------------문서 업데이트------------------- */
+export const fnUpdateDoc = function(collectionName,docid,data){
+  return new Promise((resolve) => {
+    const docRef = doc(db, collectionName, docid);
+    updateDoc(docRef, data).then(()=>{
+      resolve()
+    })//updateDoc then
+  })
+}
+/* -------------------문서 지우기------------------- */
+export const fnDeleteDoc = function(collectionName,docid){
+  return new Promise((resolve) => {
+    deleteDoc(doc(db, collectionName, docid)).then(()=>{
+      resolve()
+    })//deleteDoc then
+  })
+}
+```
+</details>
+</blockquote>
 </details>
 
 ### 📷 View
@@ -456,17 +549,6 @@ export const fnGoogleSignin = function(setFadeOut){
     });
   })
 }
-/* -------------------로그아웃------------------- */
-export const fnSignOut = function(setFadeOut){
-  return new Promise((resolve) => {
-    signOut(auth).then(() => {
-      resolve()
-    }).catch((error) => {
-      alert(error.message)
-      setFadeOut(true)
-    });
-  })
-}
 /* -------------------인증 지속성------------------- */
 export const fnSetPersistence = function(checked,setFadeOut){
   return new Promise((resolve) => {
@@ -572,6 +654,10 @@ export default CompSignUp;
 ```
 </details>
 <details>
+<summary>firebase</summary>
+
+<blockquote>
+<details>
 <summary>auth.js</summary>
 
 ```js
@@ -638,6 +724,8 @@ export const fnUploadFile = function(uid,file){
   })
 }
 ```
+</details>
+</blockquote>
 </details>
 
 ### 📷 View
